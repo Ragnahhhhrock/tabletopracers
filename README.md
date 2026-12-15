@@ -13,10 +13,18 @@ Finish in the top 3 to unlock the next track. Progress and best times are saved 
 
 **Controls:** your car accelerates by itself. On phones, hold ◀ (bottom left) or ▶ (bottom right) to steer, and hold both to brake. On desktop, ← → or A / D to steer (both together to brake), P to pause.
 
+## High scores
+
+Fastest race time per player on each track. Where the scores are kept depends on where the game runs:
+
+- **Cloudflare Worker** (`worker/index.js`): serves the game from `public/` and a small API backed by the D1 database `tabletopracers-scores`. Each race gets a one-time token from `POST /api/start`, and `POST /api/scores` rejects times faster than the time since that token was issued.
+- **Claude artifact preview**: uses the artifact's shared database.
+- **Anywhere else** (e.g. opening the file directly): saved on that device only.
+
 ## Run locally
 
-It's a static site with no build step: open `index.html`, or serve the folder (`npx serve .`).
+Static game, no build step: open `public/index.html`, or run `npx wrangler dev` to get the Worker and a local scores database too.
 
 ## Deploy
 
-Any static host works. For Cloudflare Pages, point it at this repo with no build command and `/` as the output directory.
+Every push to `main` deploys the Worker through GitHub Actions (`.github/workflows/deploy.yml`). The repo needs two secrets: `CLOUDFLARE_API_TOKEN` (a token with *Edit Cloudflare Workers* and *D1 Edit* permissions) and `CLOUDFLARE_ACCOUNT_ID`.

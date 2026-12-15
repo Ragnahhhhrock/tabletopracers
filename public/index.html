@@ -31,6 +31,28 @@
   #results td { padding: 6px 14px; }
   #results tr.me { background: rgba(231, 76, 60, .35); }
   #results .msg { font-size: 16px; margin-bottom: 6px; text-align: center; }
+  .overlay { justify-content: flex-start; padding-top: max(28px, env(safe-area-inset-top)); }
+  .overlay > :first-child { margin-top: auto; } .overlay > :last-child { margin-bottom: auto; }
+  .hi { width: 100%; max-width: 380px; background: rgba(0,0,0,.3); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .hi h2 { margin: 0 0 8px; font-size: 17px; text-align: center; }
+  #nameForm { display: flex; gap: 8px; margin-bottom: 6px; }
+  #nameForm.hidden { display: none; }
+  #nameInput { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 2px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); color: #fff; user-select: text; -webkit-user-select: text; }
+  #nameInput:focus { outline: none; border-color: #f1c40f; }
+  .btn.small { font-size: 15px; padding: 10px 14px; margin: 0; }
+  .btn:disabled { opacity: .6; }
+  .err { color: #f9e79f; font-size: 13px; min-height: 16px; text-align: center; }
+  table.scores { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.scores td { padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  table.scores td:first-child { width: 36px; text-align: center; }
+  table.scores td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  table.scores tr.me { background: rgba(241, 196, 15, .3); }
+  table.scores td.empty { text-align: center; opacity: .75; border: 0; }
+  #scores table.scores { max-width: 420px; margin: 4px 0 6px; }
+  .note { font-size: 12px; opacity: .65; margin-bottom: 10px; text-align: center; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 12px; }
+  .tab { font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: rgba(255,255,255,.12); border: none; border-radius: 99px; padding: 8px 14px; cursor: pointer; }
+  .tab.on { background: #e74c3c; }
   #hud { position: fixed; top: 0; left: 0; right: 0; padding: max(10px, env(safe-area-inset-top)) 12px 0; display: flex; gap: 8px; pointer-events: none; z-index: 5; }
   .pill { background: rgba(0,0,0,.55); border-radius: 10px; padding: 6px 10px; font-weight: 800; font-size: 16px; line-height: 1.1; }
   .pill small { display: block; font-size: 10px; font-weight: 600; opacity: .7; letter-spacing: 1px; }
@@ -62,6 +84,7 @@
   <h1>TABLE-TOP RACERS</h1>
   <p class="tag">Tiny cars. Big house. Win your way from the breakfast table to the bathtub.</p>
   <div class="tracks" id="trackList"></div>
+  <div><button class="btn alt" id="scoresBtn">🏆 High scores</button></div>
   <p class="help">Your car accelerates by itself. Hold ◀ (bottom left) or ▶ (bottom right) to steer. Hold both to brake.<br>Keyboard: ← → or A / D to steer, both together to brake, P to pause.<br>Stay on the tape road, dodge the clutter, and don't fall off the edge!</p>
 </div>
 
@@ -75,7 +98,26 @@
   <h1 id="resTitle">FINISHED</h1>
   <div class="msg" id="resMsg"></div>
   <table id="resTable"></table>
+  <div class="hi">
+    <h2 id="hiTitle">Top 10</h2>
+    <form id="nameForm" class="hidden" autocomplete="off">
+      <input id="nameInput" maxlength="12" placeholder="Your name" aria-label="Your name for the high score table">
+      <button class="btn small" type="submit">Save time</button>
+    </form>
+    <div class="err" id="nameErr"></div>
+    <table class="scores" id="hiTable"></table>
+    <div class="note" id="hiNote"></div>
+  </div>
   <div id="resBtns"></div>
+</div>
+
+<div id="scores" class="overlay hidden">
+  <h1>HIGH SCORES</h1>
+  <p class="tag">Fastest 3-lap race times on each track</p>
+  <div class="tabs" id="scoreTabs"></div>
+  <table class="scores" id="scoreTable"></table>
+  <div class="note" id="scoreNote"></div>
+  <div><button class="btn" id="scoresBack">Back</button></div>
 </div>
 
 <script src="game.js"></script>

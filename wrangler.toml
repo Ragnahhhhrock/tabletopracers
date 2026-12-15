@@ -1,0 +1,13 @@
+name = "tabletopracers"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tabletopracers-scores"
+database_id = "488e6168-7199-4cfc-87f7-882e65c91499"

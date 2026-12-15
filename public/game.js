@@ -168,6 +168,7 @@ function iso(x, y, z = 0) { return [x - y, (x + y) * 0.5 - z]; }
 const input = { left: false, right: false };
 const keys = {};
 window.addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return; // typing a name
   keys[e.code] = true;
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
@@ -271,6 +272,137 @@ function engineSound(car, active) {
 }
 document.addEventListener('pointerdown', e => { if (e.target.closest('button')) sfx.click(); });
 
+// ---------- High scores ----------
+// Three backends, picked at start-up: the Cloudflare Worker API (when the game is
+// served by it), the Claude artifact database (the preview link), else this device only.
+const Scores = {
+  mode: 'local', token: null, ready: null, db: null,
+  init() {
+    this.ready = (async () => {
+      try {
+        const r = await fetch('api/scores?track=breakfast&limit=1', { cache: 'no-store' });
+        if (r.ok && (r.headers.get('content-type') || '').includes('json')) { this.mode = 'api'; return; }
+      } catch (e) {}
+      if (window.claude && typeof window.claude.use === 'function') {
+        try {
+          const db = await Promise.race([window.claude.use('db'), new Promise(r => setTimeout(() => r(null), 10000))]);
+          if (db) { this.db = db; this.mode = 'artifact'; return; }
+        } catch (e) {}
+      }
+      this.mode = 'local';
+    })();
+    return this.ready;
+  },
+  label() { return this.mode === 'local' ? 'Saved on this device' : 'Global leaderboard'; },
+  async start(trackId) {
+    this.token = null;
+    await this.ready;
+    if (this.mode !== 'api') return;
+    try {
+      const r = await fetch('api/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ track: trackId }) });
+      if (r.ok) this.token = (await r.json()).token;
+    } catch (e) {}
+  },
+  local() { try { return JSON.parse(localStorage.getItem('tabletop-racers-scores') || '{}'); } catch (e) { return {}; } },
+  bestPerName(list) {
+    const best = new Map();
+    for (const e of list) if (!best.has(e.name) || e.time < best.get(e.name).time) best.set(e.name, e);
+    return [...best.values()].sort((a, b) => a.time - b.time).slice(0, 10).map((e, i) => ({ rank: i + 1, name: e.name, time: e.time }));
+  },
+  async top(trackId) {
+    await this.ready;
+    if (this.mode === 'api') {
+      const r = await fetch(`api/scores?track=${trackId}&limit=10`, { cache: 'no-store' });
+      if (!r.ok) throw new Error('Leaderboard unavailable');
+      return (await r.json()).scores;
+    }
+    if (this.mode === 'artifact') {
+      const snap = await this.db.collection('scores_' + trackId).orderBy('time').limit(200).get();
+      return this.bestPerName(snap.docs.map(d => d.data()).filter(d => typeof d.name === 'string' && typeof d.time === 'number'));
+    }
+    return this.bestPerName(this.local()[trackId] || []);
+  },
+  async submit(trackId, name, time, place) {
+    await this.ready;
+    if (this.mode === 'api') {
+      const r = await fetch('api/scores', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ track: trackId, name, time_ms: Math.round(time * 1000), place, token: this.token }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Could not save score');
+      this.token = null;
+      return j.scores;
+    }
+    if (this.mode === 'artifact') {
+      await this.db.collection('scores_' + trackId).add({ name, time, place, at: Date.now() });
+      return this.top(trackId);
+    }
+    const all = this.local(); (all[trackId] = all[trackId] || []).push({ name, time, place, at: Date.now() });
+    all[trackId] = all[trackId].sort((a, b) => a.time - b.time).slice(0, 50);
+    try { localStorage.setItem('tabletop-racers-scores', JSON.stringify(all)); } catch (e) {}
+    return this.top(trackId);
+  },
+};
+Scores.init();
+
+function cleanName(n) { return n.normalize('NFKC').replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12); }
+function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+
+function renderScoreRows(el, scores, highlightName) {
+  if (!scores.length) { el.innerHTML = '<tr><td class="empty">No times yet. Be the first!</td></tr>'; return; }
+  let marked = false;
+  el.innerHTML = scores.map(s => {
+    const me = !marked && highlightName && s.name === highlightName; if (me) marked = true;
+    return `<tr class="${me ? 'me' : ''}"><td>${s.rank === 1 ? '🥇' : s.rank === 2 ? '🥈' : s.rank === 3 ? '🥉' : s.rank}</td><td>${esc(s.name)}</td><td>${fmt(s.time)}</td></tr>`;
+  }).join('');
+}
+
+async function loadScores(el, trackId, note, highlightName) {
+  el.innerHTML = '<tr><td class="empty">Loading…</td></tr>';
+  try {
+    const list = await Scores.top(trackId);
+    renderScoreRows(el, list, highlightName);
+    if (note) note.textContent = Scores.label();
+  } catch (e) { el.innerHTML = '<tr><td class="empty">Leaderboard unavailable right now.</td></tr>'; }
+}
+
+let scoresTab = 0;
+function showScores() {
+  show('menu', false); show('scores', true);
+  const tabs = document.getElementById('scoreTabs');
+  const draw = () => {
+    tabs.innerHTML = TRACKS.map((t, i) => `<button class="tab${i === scoresTab ? ' on' : ''}" data-i="${i}">${t.name}</button>`).join('');
+    loadScores(document.getElementById('scoreTable'), TRACKS[scoresTab].id, document.getElementById('scoreNote'), save.name);
+  };
+  tabs.onclick = e => { const b = e.target.closest('button'); if (b) { scoresTab = +b.dataset.i; draw(); } };
+  draw();
+}
+document.getElementById('scoresBtn').onclick = showScores;
+document.getElementById('scoresBack').onclick = showMenu;
+
+function setupScoreEntry(def, time, place) {
+  const form = document.getElementById('nameForm'), input = document.getElementById('nameInput'), err = document.getElementById('nameErr');
+  const table = document.getElementById('hiTable');
+  document.getElementById('hiTitle').textContent = `${def.name} top 10`;
+  err.textContent = '';
+  input.value = save.name || '';
+  form.classList.remove('hidden');
+  form.querySelector('button').disabled = false;
+  loadScores(table, def.id, document.getElementById('hiNote'), null);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const name = cleanName(input.value);
+    if (!name) { err.textContent = 'Type a name (letters or numbers, up to 12).'; return; }
+    form.querySelector('button').disabled = true; err.textContent = 'Saving…';
+    try {
+      save.name = name; persist();
+      const list = await Scores.submit(def.id, name, time, place);
+      form.classList.add('hidden'); err.textContent = '';
+      renderScoreRows(table, list, name);
+      sfx.lap(false);
+    } catch (ex) { err.textContent = ex.message || 'Could not save score.'; form.querySelector('button').disabled = false; }
+  };
+}
+
 // ---------- Race state ----------
 let track = null, cars = [], state = 'menu', raceTime = 0, countdown = 0, finishOrder = [], trackIndex = 0;
 let lastFrame = 0;
@@ -313,6 +445,7 @@ function startRace(idx) {
   raceTime = 0; countdown = 3.5; finishOrder = []; state = 'countdown';
   show('menu', false); show('results', false); show('pause', false);
   show('hud', true); show('controls', true);
+  Scores.start(track.def.id);
   initAudio();
   if (audio && audio.ac.state === 'suspended') audio.ac.resume();
 }
@@ -546,6 +679,7 @@ function endRace() {
   if (podium && trackIndex + 1 < TRACKS.length) addBtn(btns, 'Next track ▶', '', () => startRace(trackIndex + 1));
   addBtn(btns, 'Race again', podium ? 'alt' : '', () => startRace(trackIndex));
   addBtn(btns, 'Menu', 'alt', showMenu);
+  setupScoreEntry(def, t, place);
   setTimeout(() => { show('results', true); show('controls', false); }, 900);
 }
 
@@ -959,7 +1093,7 @@ function show(id, on) { document.getElementById(id).classList.toggle('hidden', !
 
 function showMenu() {
   state = 'menu'; engineSound(null, false);
-  show('results', false); show('pause', false); show('hud', false); show('controls', false); show('countdown', false);
+  show('results', false); show('pause', false); show('hud', false); show('controls', false); show('countdown', false); show('scores', false);
   const list = document.getElementById('trackList');
   list.innerHTML = '';
   TRACKS.forEach((t, i) => {
