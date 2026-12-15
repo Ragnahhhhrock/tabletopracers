@@ -31,3 +31,7 @@ Live at **https://tabletopracers.tiltrally.com** (a Worker custom domain on the 
 
 
 Every push to `main` deploys the Worker through GitHub Actions (`.github/workflows/deploy.yml`). The repo needs two secrets: `CLOUDFLARE_API_TOKEN` (Account: *Workers Scripts Edit* and *D1 Edit*; Zone tiltrally.com: *Workers Routes Edit*, *DNS Edit* and *Zone Read*) and `CLOUDFLARE_ACCOUNT_ID`.
+
+## Tiny Truck Thunder (monster truck spin-off)
+
+`public/trucks/` is a standalone variant served at `/trucks/`: tiny monster trucks on backyard tracks with kicker ramps, table-tops, hills and whoops. Rockets, oil slicks and mines from `?` crates, nitros, cash pickups, and a garage between races for engine, tyre, suspension and armour upgrades (saved in localStorage key `tiny-truck-thunder-v1`). Test hook: `window.__ttt`.

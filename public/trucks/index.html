@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a1a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tiny Truck Thunder</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta name="claude:search" content="Tiny Truck Thunder: a mobile-first isometric off-road racing game. Tiny monster trucks race around a sandpit, veggie patch, garage and rockery, launching off ramps for big air, firing rockets, dropping oil and mines, using nitros and buying engine, tyre, suspension and armour upgrades between races.">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1a0c; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; touch-action: none; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: max(28px, env(safe-area-inset-top)) 16px 20px; background: rgba(32, 20, 8, 0.85); z-index: 10; overflow-y: auto; }
+  .overlay > :first-child { margin-top: auto; } .overlay > :last-child { margin-bottom: auto; }
+  .hidden { display: none !important; }
+  h1 { font-size: clamp(30px, 8vw, 54px); margin: 0 0 4px; letter-spacing: 1px; text-shadow: 0 4px 0 #d35400, 0 8px 18px rgba(0,0,0,.5); text-align: center; font-style: italic; font-weight: 900; }
+  .tag { opacity: .85; margin: 0 0 18px; text-align: center; font-size: 15px; }
+  .cashline { font-size: 18px; font-weight: 800; margin-bottom: 14px; color: #f7dc6f; }
+  .tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: 100%; max-width: 680px; }
+  .card { border: none; border-radius: 14px; padding: 14px; text-align: left; color: #fff; cursor: pointer; font: inherit; min-height: 118px; position: relative; box-shadow: 0 5px 0 rgba(0,0,0,.35); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .card:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .card .room { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: .9; }
+  .card .name { font-size: 19px; font-weight: 800; margin: 2px 0 6px; }
+  .card .diff { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #fff; text-shadow: none; }
+  .card .best { font-size: 12px; margin-top: 8px; opacity: .95; }
+  .card.locked { filter: grayscale(.9) brightness(.6); cursor: not-allowed; }
+  .btn { border: none; border-radius: 12px; padding: 14px 26px; font: inherit; font-weight: 800; font-size: 18px; color: #fff; background: #e67e22; box-shadow: 0 5px 0 #a04000; cursor: pointer; margin: 6px; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a04000; }
+  .btn.alt { background: #5d6d7e; box-shadow: 0 5px 0 #2e3b48; }
+  .btn.small { font-size: 15px; padding: 9px 14px; margin: 0; }
+  .btn:disabled { opacity: .45; }
+  .help { margin-top: 18px; font-size: 13px; opacity: .8; text-align: center; max-width: 540px; line-height: 1.5; }
+  #results table { border-collapse: collapse; margin: 10px 0 12px; font-size: 16px; }
+  #results td { padding: 6px 12px; }
+  #results tr.me { background: rgba(230, 126, 34, .4); }
+  #results .msg { font-size: 16px; margin-bottom: 6px; text-align: center; }
+  .earn { background: rgba(0,0,0,.3); border-radius: 12px; padding: 10px 16px; margin-bottom: 12px; font-size: 15px; line-height: 1.6; text-align: center; }
+  .earn b { color: #f7dc6f; }
+  /* Garage */
+  .shop { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 10px; }
+  .upg { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.08); border-radius: 14px; padding: 10px 12px; }
+  .upg .ico { font-size: 30px; width: 40px; text-align: center; }
+  .upg .info { flex: 1; min-width: 0; }
+  .upg .t { font-weight: 800; font-size: 16px; }
+  .upg .d { font-size: 12px; opacity: .75; }
+  .pips { display: flex; gap: 4px; margin-top: 5px; }
+  .pip { width: 22px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); }
+  .pip.on { background: #f39c12; }
+  /* HUD */
+  #hud { position: fixed; top: 0; left: 0; right: 0; padding: max(10px, env(safe-area-inset-top)) 12px 0; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; z-index: 5; max-width: calc(100% - 150px); }
+  .pill { background: rgba(0,0,0,.55); border-radius: 10px; padding: 6px 9px; font-weight: 800; font-size: 15px; line-height: 1.1; }
+  .pill small { display: block; font-size: 10px; font-weight: 600; opacity: .7; letter-spacing: 1px; }
+  #pauseBtn { pointer-events: auto; border: none; color: #fff; font-size: 18px; width: 40px; }
+  .hp { width: 70px; height: 9px; border-radius: 5px; background: rgba(255,255,255,.2); margin-top: 3px; overflow: hidden; }
+  .hp i { display: block; height: 100%; background: #2ecc71; width: 100%; transition: width .15s; }
+  #countdown { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 120px; font-weight: 900; font-style: italic; pointer-events: none; text-shadow: 0 6px 0 #d35400, 0 10px 30px rgba(0,0,0,.6); z-index: 6; }
+  #controls { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 14px max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: flex-end; z-index: 5; pointer-events: none; }
+  .ctl { pointer-events: auto; width: 92px; height: 92px; border-radius: 50%; background: rgba(255,255,255,.18); border: 3px solid rgba(255,255,255,.45); display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; color: #fff; touch-action: none; position: relative; }
+  .ctl.on { background: rgba(255,255,255,.45); }
+  .mid { display: flex; gap: 12px; margin-bottom: 10px; }
+  .ctl.sm { width: 66px; height: 66px; font-size: 26px; }
+  .ctl.nitro { border-color: #ff7b00; background: rgba(255,123,0,.25); }
+  .ctl.fire { border-color: #e74c3c; background: rgba(231,76,60,.25); }
+  .ctl.empty { opacity: .35; }
+  .ctl .n { position: absolute; right: -4px; top: -4px; background: #ff7b00; color: #fff; font-size: 13px; border-radius: 99px; min-width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
+  @media (hover: hover) and (pointer: fine) { #controls { opacity: .6; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="pill"><small>POS</small><span id="hudPos">1/4</span></div>
+  <div class="pill"><small>LAP</small><span id="hudLap">1/3</span></div>
+  <div class="pill"><small>TIME</small><span id="hudTime">0:00.0</span></div>
+  <div class="pill"><small>ARMOUR</small><div class="hp"><i id="hudHp"></i></div></div>
+  <div class="pill"><small>CASH</small><span id="hudCash">$0</span></div>
+  <button class="pill" id="pauseBtn" aria-label="Pause">II</button>
+</div>
+<div id="countdown" class="hidden"></div>
+
+<div id="controls" class="hidden">
+  <div class="ctl" id="btnLeft">◀</div>
+  <div class="mid">
+    <div class="ctl sm nitro" id="btnNitro" aria-label="Nitro">🔥<span class="n" id="nitroCount">3</span></div>
+    <div class="ctl sm fire empty" id="btnFire" aria-label="Fire weapon">·</div>
+  </div>
+  <div class="ctl" id="btnRight">▶</div>
+</div>
+
+<div id="menu" class="overlay">
+  <h1>TINY TRUCK THUNDER</h1>
+  <p class="tag">Pint-sized monster trucks. Backyard-sized jumps. Win, upgrade, repeat.</p>
+  <div class="cashline" id="menuCash">$0</div>
+  <div class="tracks" id="trackList"></div>
+  <div><button class="btn" id="garageBtn">🔧 Garage</button></div>
+  <p class="help">Your truck accelerates by itself. Hold ◀ or ▶ to steer, hold both to brake.<br>🔥 fires a nitro. Grab <b>?</b> crates for rockets, oil slicks and mines, then hit the weapon button.<br>Hit the ramps fast for BIG AIR and a speed boost. Win cash and spend it in the garage.<br>Keyboard: ← → steer, ↑ nitro, Space fire, P pause.</p>
+</div>
+
+<div id="garage" class="overlay hidden">
+  <h1>GARAGE</h1>
+  <div class="cashline" id="garageCash">$0</div>
+  <div class="shop" id="shop"></div>
+  <div><button class="btn" id="garageDone">Done</button></div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <h1>PAUSED</h1>
+  <div><button class="btn" id="resumeBtn">Resume</button></div>
+  <div><button class="btn alt" id="restartBtn">Restart</button><button class="btn alt" id="quitBtn">Menu</button></div>
+</div>
+
+<div id="results" class="overlay hidden">
+  <h1 id="resTitle">FINISHED</h1>
+  <div class="msg" id="resMsg"></div>
+  <table id="resTable"></table>
+  <div class="earn" id="resEarn"></div>
+  <div id="resBtns"></div>
+</div>
+
+<script src="trucks.js"></script>
+</body>
+</html>
