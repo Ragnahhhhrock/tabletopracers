@@ -187,10 +187,10 @@ bindHold('btnLeft', 'left');
 bindHold('btnRight', 'right');
 
 function readControls() {
-  return {
-    steer: ((input.right || keys.ArrowRight || keys.KeyD) ? 1 : 0) - ((input.left || keys.ArrowLeft || keys.KeyA) ? 1 : 0),
-    throttle: 1, brake: 0,
-  };
+  const L = input.left || keys.ArrowLeft || keys.KeyA, R = input.right || keys.ArrowRight || keys.KeyD;
+  // Holding both steer buttons together brakes (and reverses once stopped).
+  if (L && R) return { steer: 0, throttle: 0, brake: 1 };
+  return { steer: (R ? 1 : 0) - (L ? 1 : 0), throttle: 1, brake: 0 };
 }
 
 // ---------- Audio: synthesised engine + sound effects (no files needed) ----------
