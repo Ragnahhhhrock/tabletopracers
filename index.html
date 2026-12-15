@@ -37,13 +37,8 @@
   #pauseBtn { pointer-events: auto; border: none; color: #fff; font-size: 18px; width: 40px; }
   #countdown { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 120px; font-weight: 900; pointer-events: none; text-shadow: 0 6px 0 #c0392b, 0 10px 30px rgba(0,0,0,.6); z-index: 6; }
   #controls { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 14px max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: flex-end; z-index: 5; pointer-events: none; }
-  .ctl { pointer-events: auto; width: 84px; height: 84px; border-radius: 50%; background: rgba(255,255,255,.18); border: 3px solid rgba(255,255,255,.45); display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; color: #fff; touch-action: none; }
+  .ctl { pointer-events: auto; width: 96px; height: 96px; border-radius: 50%; background: rgba(255,255,255,.18); border: 3px solid rgba(255,255,255,.45); display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; color: #fff; touch-action: none; }
   .ctl.on { background: rgba(255,255,255,.45); }
-  .ctl.brake { background: rgba(231, 76, 60, .35); width: 76px; height: 76px; font-size: 15px; }
-  .ctl.gas { background: rgba(46, 204, 113, .35); width: 92px; height: 92px; font-size: 15px; }
-  .ctl.brake.on { background: rgba(231, 76, 60, .7); }
-  .ctl.gas.on { background: rgba(46, 204, 113, .7); }
-  .group { display: flex; gap: 12px; align-items: flex-end; }
   @media (hover: hover) and (pointer: fine) { #controls { opacity: .55; } }
 </style>
 </head>
@@ -59,21 +54,15 @@
 <div id="countdown" class="hidden"></div>
 
 <div id="controls" class="hidden">
-  <div class="group">
-    <div class="ctl" id="btnLeft">◀</div>
-    <div class="ctl" id="btnRight">▶</div>
-  </div>
-  <div class="group">
-    <div class="ctl brake" id="btnBrake">BRAKE</div>
-    <div class="ctl gas on" id="btnGas">GAS</div>
-  </div>
+  <div class="ctl" id="btnLeft">◀</div>
+  <div class="ctl" id="btnRight">▶</div>
 </div>
 
 <div id="menu" class="overlay">
   <h1>TABLE-TOP RACERS</h1>
   <p class="tag">Tiny cars. Big house. Win your way from the breakfast table to the bathtub.</p>
   <div class="tracks" id="trackList"></div>
-  <p class="help">Phone: hold ◀ ▶ to steer. Gas is on by default; tap GAS to coast, hold BRAKE to slow or reverse.<br>Keyboard: arrow keys or WASD, Space to brake, P to pause.<br>Stay on the tape road, dodge the clutter, and don't fall off the edge!</p>
+  <p class="help">Your car accelerates by itself. Hold ◀ (bottom left) or ▶ (bottom right) to steer.<br>Keyboard: ← → or A / D to steer, P to pause.<br>Stay on the tape road, dodge the clutter, and don't fall off the edge!</p>
 </div>
 
 <div id="pause" class="overlay hidden">

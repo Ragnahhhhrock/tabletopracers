@@ -11,7 +11,7 @@ A mobile-first isometric racer: tiny cars racing around household tracks.
 
 Finish in the top 3 to unlock the next track. Progress and best times are saved in the browser.
 
-**Controls:** on phones, hold ◀ ▶ to steer, tap GAS to toggle the throttle, hold BRAKE to slow or reverse. On desktop, arrow keys / WASD, Space to brake, P to pause.
+**Controls:** your car accelerates by itself. On phones, hold ◀ (bottom left) or ▶ (bottom right) to steer. On desktop, ← → or A / D to steer, P to pause.
 
 ## Run locally
 
