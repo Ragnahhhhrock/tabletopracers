@@ -27,4 +27,7 @@ Static game, no build step: open `public/index.html`, or run `npx wrangler dev` 
 
 ## Deploy
 
-Every push to `main` deploys the Worker through GitHub Actions (`.github/workflows/deploy.yml`). The repo needs two secrets: `CLOUDFLARE_API_TOKEN` (a token with *Edit Cloudflare Workers* and *D1 Edit* permissions) and `CLOUDFLARE_ACCOUNT_ID`.
+Live at **https://tabletopracers.tiltrally.com** (a Worker custom domain on the tiltrally.com zone).
+
+
+Every push to `main` deploys the Worker through GitHub Actions (`.github/workflows/deploy.yml`). The repo needs two secrets: `CLOUDFLARE_API_TOKEN` (Account: *Workers Scripts Edit* and *D1 Edit*; Zone tiltrally.com: *Workers Routes Edit*, *DNS Edit* and *Zone Read*) and `CLOUDFLARE_ACCOUNT_ID`.

@@ -1,6 +1,12 @@
 name = "tabletopracers"
 main = "worker/index.js"
 compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Served at a subdomain of tiltrally.com (Cloudflare creates the DNS record and certificate on deploy).
+routes = [
+  { pattern = "tabletopracers.tiltrally.com", custom_domain = true },
+]
 
 [assets]
 directory = "./public"
